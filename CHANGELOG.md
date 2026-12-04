@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `ch57x-keyboard-gui`, a graphical configurator for Linux and Windows (egui).
+- GUI key tester (highlights pressed key) and Debug window: input monitor
+  (window or raw USB HID) and upload packet preview.
+- New `read` command and GUI "Read from keyboard": load the mapping currently
+  programmed into ch57x-1 keyboards.
+- Windows: key tester sees media keys (play/pause, mute, volume, …) via Raw Input.
+- Release builds use LTO and are stripped (smaller, faster binaries).
+- Split code into a library shared by the CLI and the GUI.
 - Add screen brightness and web page media keys (`screenbrightnessup`,
   `screenbrightnessdown`, `webpagehome`, `webpageback`, `webpageforward`)
 

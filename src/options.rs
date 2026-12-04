@@ -14,7 +14,7 @@ pub struct Options {
     pub devel_options: DevelOptions,
 }
 
-#[derive(Args)]
+#[derive(Args, Debug, Clone, Default)]
 #[clap(version, next_help_heading = "Internal options (use with caution)")]
 pub struct DevelOptions {
     #[arg(long, value_parser=hex_or_decimal)]
@@ -43,7 +43,7 @@ pub fn hex_or_decimal(s: &str) -> Result<u16, ParseIntError>
     }
 }
 
-fn parse_address(s: &str) -> std::result::Result<(u8, u8), nom::error::Error<String>> {
+pub fn parse_address(s: &str) -> std::result::Result<(u8, u8), nom::error::Error<String>> {
     parse::from_str(parse::address, s)
 }
 
@@ -60,6 +60,10 @@ pub enum Command {
 
     /// Select LED backlight mode
     Led(LedCommand),
+
+    /// Read key mappings currently programmed into the keyboard and print
+    /// them as a config file (ch57x-1 keyboards only)
+    Read(ReadCommand),
 
     /// Test LED mode specification without device initialization (hidden command)
     #[command(hide = true)]
@@ -90,4 +94,24 @@ pub struct TestLedCommand {
     /// LED command arguments (layer and mode)
     #[arg(num_args=0.., allow_hyphen_values=true)]
     pub args: Vec<String>,
+}
+
+#[derive(Parser)]
+pub struct ReadCommand {
+    #[arg(long)]
+    pub model: Option<KeyboardModel>,
+
+    /// Layout in normal orientation as ROWSxCOLUMNS, e.g. 3x4.
+    /// Guessed from the number of keys if not given.
+    #[arg(long, value_parser=parse_layout)]
+    pub layout: Option<(u8, u8)>,
+}
+
+pub fn parse_layout(s: &str) -> Result<(u8, u8), String> {
+    let (r, c) = s
+        .split_once(['x', 'X', '*'])
+        .ok_or_else(|| format!("expected ROWSxCOLUMNS, got `{s}`"))?;
+    let r: u8 = r.trim().parse().map_err(|_| format!("bad rows in `{s}`"))?;
+    let c: u8 = c.trim().parse().map_err(|_| format!("bad columns in `{s}`"))?;
+    Ok((r, c))
 }

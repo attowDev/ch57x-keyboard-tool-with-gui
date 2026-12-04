@@ -9,6 +9,7 @@
 * [Installation](#installation)
     * [Prebuilt release](#prebuilt-release)
     * [Build it yourself](#build-it-yourself)
+* [Graphical configurator (Linux & Windows)](#graphical-configurator-linux--windows)
 * [Usage](#usage)
     * [Commands and options](#commands-and-options)
     * [Validate the config file](#validate-the-config-file)
@@ -82,6 +83,147 @@ Simply download the [latest release from GitHub](https://github.com/kriomant/ch5
 
 Install [USBDK](https://github.com/daynix/UsbDk/releases).
 
+## Graphical configurator (Linux & Windows)
+
+Besides the command-line tool there is a GUI, `ch57x-keyboard-gui`, built with
+[egui](https://github.com/emilk/egui). It uses the same YAML format, parser and
+USB code, so files are interchangeable between the two.
+
+* Pick a layout preset or open an existing `.yaml` mapping.
+* See the keyboard as it lies on your desk (orientation aware) and click a key
+  or a knob action to edit it.
+* Type an action directly, or build it with the modifier / key / media / mouse
+  helpers. Invalid actions are outlined in red as you type.
+* Add, duplicate and remove layers.
+* Validate and **upload** to the keyboard, set LED modes, scan for connected
+  keyboards, and override USB IDs if needed.
+* Save back to YAML (also usable with `ch57x-keyboard-tool upload`).
+* **Read from keyboard**: loads what is currently programmed into the editor
+  (ch57x-1 keyboards, USB `1189:8840` / `8842` family). Save it to keep a backup.
+* **Test keys**: press a key or turn a knob on the pad and the matching key
+  lights up on screen (switching to its layer if needed).
+* **Debug window**:
+  * *Input monitor* lists every event with time, decoded action and matched key.
+    Source *This window* needs no setup; it sees regular keys, and on Windows also
+    the keyboard's media keys (via Raw Input); source
+    *USB raw HID* reads reports straight from the keyboard (raw bytes, media
+    keys, mouse actions, knobs). While it runs the keyboard does not type into
+    the OS.
+  * *Packets* shows the exact bytes an upload would send, per binding, without
+    touching the device, and the raw answers of the last read from the keyboard.
+
+### Getting the GUI
+
+#### Prebuilt release
+
+Download the archive for your platform from this repository's
+[releases page](../../releases) and unpack it. It contains both `ch57x-keyboard-gui`
+and the command-line `ch57x-keyboard-tool`. The Linux build is made on the current
+Ubuntu LTS and needs a similarly recent distribution; on older systems build it
+from source.
+
+#### Building from source
+
+You need Rust **1.88 or newer**, installed with [rustup](https://rustup.rs). Distribution
+packages of Rust are often too old for this project (it uses the 2024 edition):
+
+```sh
+rustup update stable
+cargo --version        # must print 1.88 or newer
+```
+
+Install the build dependencies:
+
+```sh
+# Debian / Ubuntu
+sudo apt-get install build-essential pkg-config libusb-1.0-0-dev libudev-dev libxkbcommon-dev \
+  libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev
+
+# Fedora
+sudo dnf install gcc pkgconf-pkg-config libusb1-devel systemd-devel libxkbcommon-devel \
+  wayland-devel libxcb-devel mesa-libGL-devel
+
+# Arch and derivatives
+sudo pacman -S --needed base-devel libusb libxkbcommon wayland libxcb mesa
+```
+
+On **Windows**, install the Visual Studio Build Tools with the
+"Desktop development with C++" workload (rustup offers to do this); nothing else is needed.
+
+Then clone this repository and build:
+
+```sh
+git clone <URL of this repository>
+cd ch57x-keyboard-tool
+cargo build --release
+```
+
+This builds both programs into `target/release/`:
+`ch57x-keyboard-gui` and `ch57x-keyboard-tool` (`.exe` on Windows).
+To build only the command-line tool, without any GUI dependencies, use
+`cargo build --release --no-default-features`.
+
+#### Cross-compiling the Windows version on Linux
+
+```sh
+rustup target add x86_64-pc-windows-gnu
+sudo apt-get install gcc-mingw-w64-x86-64     # Arch: mingw-w64-gcc, Fedora: mingw64-gcc
+RUSTFLAGS="-C target-feature=+crt-static" \
+  cargo build --release --target x86_64-pc-windows-gnu
+```
+
+The `.exe` files appear in `target/x86_64-pc-windows-gnu/release/`. Thanks to
+`+crt-static` they don't need any extra DLLs; copy `ch57x-keyboard-gui.exe` (and
+`ch57x-keyboard-tool.exe` if you want the CLI) to the Windows machine.
+
+### Running the GUI
+
+The keyboard must be connected **with a USB cable** to be programmed or read, even if
+it also works over Bluetooth.
+
+**Linux**
+
+```sh
+./target/release/ch57x-keyboard-gui                 # start with an empty mapping
+./target/release/ch57x-keyboard-gui my-mapping.yaml # open a mapping file
+```
+
+If uploading or reading fails with "Access denied (insufficient permissions)", your
+user may not access the USB device directly. Start the GUI with `sudo -E`
+(`-E` keeps your desktop session's environment so the window can open, also on Wayland):
+
+```sh
+sudo -E ./target/release/ch57x-keyboard-gui
+```
+
+**Windows**
+
+1. Install [UsbDk](https://github.com/daynix/UsbDk/releases) once (pick the `x64` `.msi`)
+   and replug the keyboard. Without it the keyboard is not found.
+2. Double-click `ch57x-keyboard-gui.exe`, or drag a `.yaml` mapping file onto it to
+   open that file.
+
+The window needs OpenGL 2.0 or newer, which every normal graphics driver provides
+(virtual machines without 3D acceleration may fail to open it).
+
+**First steps**
+
+1. **File → New** and pick your layout, or **⬇ Read from keyboard** to load what is
+   programmed now (ch57x-1 keyboards), or **File → Open…** for an existing mapping.
+2. Choose the **Model** in the left panel (use **🔍 Scan devices** if unsure).
+3. Click keys and knob actions and edit them on the right.
+4. **✔ Validate**, then **⬆ Upload to keyboard**, and **File → Save** to keep the mapping.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "CH57x keyboard device not found" | Connect the keyboard by cable. On Windows install UsbDk and replug. Check **🔍 Scan devices**. |
+| "Access denied" on Linux | Run with `sudo -E` (see above). |
+| "Several different models …" | Select the model in the left panel instead of *Auto-detect*. |
+| Key test shows nothing for media keys on Linux | Desktops keep media keys and some shortcuts for themselves; use **🐞 Debug → Input monitor → USB raw HID**. |
+| Need details for a bug report | Start from a terminal with `RUST_LOG=debug` (Linux) and copy the **Log** panel and **🐞 Debug** lists. |
+
 ## Usage
 
 1. Connect the keyboard to the computer with a USB cable.
@@ -102,6 +244,22 @@ You may also get list of supported key names using:
 ```sh
 ./ch57x-keyboard-tool show-keys
 ```
+
+### Read the current mapping from the keyboard
+
+Keyboards of the `ch57x-1` model (USB `1189:8840` / `8842` family) can report
+what is programmed into them:
+
+```sh
+./ch57x-keyboard-tool read > current.yaml
+./ch57x-keyboard-tool read --layout 3x4 > current.yaml   # if the guessed layout is wrong
+```
+
+The keyboard only reports the number of keys, so rows/columns are guessed
+(6 → 2×3, 9 → 3×3, 12 → 3×4, 15 → 3×5). The `ch57x-2` (`1189:8890`) model doesn't
+support reading; use the GUI key tester to find out what each key does instead.
+The read protocol was reverse-engineered by
+[kamaaina/macropad_tool](https://github.com/kamaaina/macropad_tool).
 
 ### Validate the config file
 
