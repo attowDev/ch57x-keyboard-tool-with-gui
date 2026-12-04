@@ -1,8 +1,8 @@
 [package]
 name = "ch57x-keyboard-tool"
-version = "1.7.0"
+version = "1.8.0"
 edition = "2024"
-description = "Command-line tool for programming ch57x keyboard"
+description = "Command-line tool and GUI for programming ch57x keyboard"
 license = "MIT OR Apache-2.0"
 keywords = ["keyboard", "keypad", "firmware", "ch57x"]
 categories = ["command-line-utilities", "hardware-support"]
@@ -25,6 +25,33 @@ nom = "7.1"
 strum = "0.24"
 strum_macros = "0.24"
 indoc = "1.0"
+
+# GUI only (enabled by default, build CLI only with `--no-default-features`).
+eframe = { version = "0.31", optional = true }
+rfd = { version = "0.15", optional = true }
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:rfd"]
+
+[lib]
+name = "ch57x_keyboard_tool"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ch57x-keyboard-tool"
+path = "src/main.rs"
+
+[[bin]]
+name = "ch57x-keyboard-gui"
+path = "src/gui/main.rs"
+required-features = ["gui"]
+
+[profile.release]
+# Smaller, faster binaries at the cost of longer release builds.
+lto = true
+codegen-units = 1
+strip = true
 
 [package.metadata.release]
 pre-release-replacements = [
